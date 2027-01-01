@@ -619,7 +619,7 @@
   </div>
 
   <script>
-    const SERVER_URL = 'https://collect5.onrender.com';
+    const SERVER_URL = 'https://mjlisbo7amed.m7mdnoor69.workers.dev';
     const socket = io(SERVER_URL);
 
     let roomCode = '';
@@ -657,9 +657,17 @@
 
     socket.on('connect', () => {
       document.getElementById('connStatus').textContent = 'متصل أونلاين ●';
+      // انقطع أكثر من المهلة أو أعيد تشغيل السيرفر
+      if (roomCode && !socket.recovered) {
+        alert('انقطع اتصالك بالغرفة، ادخل بالكود من جديد');
+        location.reload();
+      }
     });
     socket.on('disconnect', () => {
       document.getElementById('connStatus').textContent = 'جاري إعادة الاتصال...';
+    });
+    socket.on('connect_error', (err) => {
+      document.getElementById('connStatus').textContent = 'خطأ: ' + err.message;
     });
     socket.on('error_msg', (msg) => alert(msg));
 
