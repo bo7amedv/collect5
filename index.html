@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مجلس بوحامد | ألعاب جماعية أونلاين</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap');
+
+    :root {
+      --bg-burgundy: #3b0d1b;
+      --bg-navy: #0e192f;
+      --card-bg: rgba(14, 25, 47, 0.86);
+      --card-burgundy: rgba(74, 15, 33, 0.82);
+      --mustard: #d4a017;
+      --mustard-bright: #f2c14e;
+      --mustard-dark: #9e730b;
+      --border-gold: rgba(212, 160, 23, 0.45);
+      --text-main: #fff8ea;
+      --text-muted: rgba(255, 248, 234, 0.72);
+      --green: #1ea861;
+      --red: #d94343;
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, #5a1328 0%, transparent 45%),
+        radial-gradient(circle at bottom left, #16294f 0%, transparent 50%),
+        linear-gradient(145deg, var(--bg-burgundy), var(--bg-navy));
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Intro / Loading Splash */
+    #introSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background:
+        radial-gradient(circle at center, #521326 0%, #0e192f 85%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition: opacity 0.4s ease;
+    }
+    .splash-logo {
+      width: 110px;
+      height: 110px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, var(--mustard-bright), var(--mustard-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      box-shadow: 0 0 35px rgba(212, 160, 23, 0.45);
+      margin-bottom: 16px;
+      animation: pulseLogo 1.4s infinite ease-in-out;
+    }
+    .splash-title {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--mustard-bright);
+      letter-spacing: 0.5px;
+      margin: 0;
+    }
+    .splash-sub {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    @keyframes pulseLogo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* App Shell */
+    .app-shell {
+      width: 100%;
+      max-width: 640px;
+      background: rgba(14, 25, 47, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(212, 160, 23, 0.28);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--mustard-bright);
+      margin: 0;
+    }
+    .status-pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(30, 168, 97, 0.2);
+      border: 1px solid rgba(30, 168, 97, 0.5);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .box {
+      background: linear-gradient(135deg, var(--card-burgundy), var(--card-bg));
+      border: 1px solid rgba(212, 160, 23, 0.25);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+      text-align: right;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--mustard-bright);
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 160, 23, 0.35);
+      background: rgba(7, 13, 25, 0.8);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--mustard-bright);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-mustard {
+      background: linear-gradient(180deg, var(--mustard-bright), var(--mustard));
+      color: #1d0c11;
+      box-shadow: 0 6px 18px rgba(212, 160, 23, 0.28);
+    }
+    .btn-navy {
+      background: #1c315e;
+      color: var(--text-main);
+      border: 1px solid var(--border-gold);
+    }
+    .btn-burgundy {
+      background: #6b152f;
+      color: var(--text-main);
+      border: 1px solid var(--border-gold);
+    }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Game Hub Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .game-card {
+      background: linear-gradient(145deg, #4b1022, #101e38);
+      border: 1.5px solid rgba(212, 160, 23, 0.25);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .game-card:hover { transform: translateY(-2px); }
+    .game-card.selected {
+      border-color: var(--mustard-bright);
+      box-shadow: 0 0 18px rgba(242, 193, 78, 0.3);
+      background: linear-gradient(145deg, #6b152f, #172b52);
+    }
+    .game-icon { font-size: 2rem; margin-bottom: 4px; }
+    .game-name { font-size: 1.05rem; font-weight: 800; color: var(--mustard-bright); }
+    .game-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .room-code-badge {
+      display: inline-block;
+      background: rgba(212, 160, 23, 0.18);
+      border: 1px solid var(--mustard-bright);
+      color: var(--mustard-bright);
+      font-size: 1.4rem;
+      font-weight: 900;
+      padding: 4px 16px;
+      border-radius: 12px;
+      letter-spacing: 3px;
+    }
+
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .player-chip {
+      background: rgba(14, 25, 47, 0.9);
+      border: 1px solid rgba(212, 160, 23, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(7, 13, 25, 0.65);
+      border: 1px solid rgba(212, 160, 23, 0.25);
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .timer-badge {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #fca5a5;
+    }
+
+    /* Review rows */
+    .review-cat {
+      background: rgba(7, 13, 25, 0.55);
+      border: 1px solid rgba(212, 160, 23, 0.22);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: right;
+    }
+    .review-cat h3 { margin: 0 0 6px; color: var(--mustard-bright); font-size: 0.95rem; }
+    .review-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 0;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .score-btns { display: flex; gap: 4px; }
+    .s-btn {
+      min-width: 34px;
+      height: 30px;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .s-btn.active { background: var(--mustard-bright); color: #1d0c11; border-color: var(--mustard-bright); }
+
+    /* Freeze overlay */
+    #freezeOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 25, 47, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1500;
+      text-align: center;
+    }
+    .countdown-num { font-size: 5rem; font-weight: 900; color: var(--mustard-bright); }
+
+    /* Fast Chat Log */
+    .chat-log {
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(7, 13, 25, 0.65);
+      border: 1px solid rgba(212, 160, 23, 0.25);
+      border-radius: 14px;
+      padding: 10px;
+      margin: 10px 0;
+      text-align: right;
+    }
+    .chat-item {
+      padding: 6px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      background: rgba(255,255,255,0.06);
+      font-size: 0.9rem;
+    }
+    .chat-item.correct {
+      background: rgba(30, 168, 97, 0.25);
+      border: 1px solid rgba(30, 168, 97, 0.55);
+    }
+
+    /* Olympic Podium */
+    .podium-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      margin: 18px 0 14px;
+    }
+    .podium-slot {
+      flex: 1;
+      max-width: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .podium-crown { font-size: 1.9rem; line-height: 1; margin-bottom: 4px; }
+    .podium-name { font-weight: 800; font-size: 0.95rem; word-break: break-word; }
+    .podium-score { font-size: 0.85rem; color: var(--mustard-bright); font-weight: 700; margin-bottom: 6px; }
+    .podium-bar {
+      width: 100%;
+      border-radius: 14px 14px 4px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #1a0f12;
+    }
+    .bar-1 { height: 120px; background: linear-gradient(180deg, #f7d154, #c5910b); }
+    .bar-2 { height: 88px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .bar-3 { height: 64px; background: linear-gradient(180deg, #fdba74, #c2410c); color: #fff; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background: rgba(7, 13, 25, 0.65);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    th { color: var(--mustard-bright); background: rgba(212, 160, 23, 0.14); }
+
+    .question-box {
+      background: linear-gradient(135deg, #5c1329, #132547);
+      border: 1.5px solid var(--mustard);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 10px 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Intro / Transition Splash -->
+  <div id="introSplash">
+    <div class="splash-logo">👑</div>
+    <h1 class="splash-title">مجلس بوحامد</h1>
+    <div class="splash-sub">جاري تجهيز المجلس...</div>
+  </div>
+
+  <!-- Freeze overlay for Collect 5 -->
+  <div id="freezeOverlay" class="hidden">
+    <h2 id="freezeMsg" style="color:var(--mustard-bright);">توقّف الكل!</h2>
+    <div id="freezeCount" class="countdown-num">3</div>
+    <p>جاري الانتقال لشاشة تصحيح الهوست...</p>
+  </div>
+
+  <div class="app-shell">
+    <div class="brand-header">
+      <h1 class="brand-title">👑 مجلس بوحامد</h1>
+      <span id="connStatus" class="status-pill">جاري الاتصال...</span>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <div id="homeScreen">
+      <div class="box">
+        <label>اسمك في المجلس:</label>
+        <input type="text" id="playerName" placeholder="مثال: بوحامد" />
+        <button class="btn btn-mustard" onclick="createRoom()">إنشاء غرفة جديدة (هوست)</button>
+      </div>
+      <div class="box">
+        <label>عندك كود غرفة؟</label>
+        <input type="text" id="roomCodeInput" placeholder="مثال: A7K9" style="text-transform:uppercase; text-align:center;" />
+        <button class="btn btn-navy" onclick="joinRoom()">دخول للغرفة</button>
+      </div>
+    </div>
+
+    <!-- UNIFIED LOBBY / GAME HUB -->
+    <div id="lobbyScreen" class="hidden">
+      <div class="box" style="text-align:center;">
+        <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;">كود الغرفة الموحدة</div>
+        <div class="room-code-badge" id="lobbyCode">----</div>
+        <div class="players-list" id="lobbyPlayers" style="justify-content:center;"></div>
+      </div>
+
+      <div style="font-weight:800; color:var(--mustard-bright); margin-bottom:6px; text-align:right;">
+        اختر اللعبة للجلسة:
+      </div>
+      <div class="games-grid">
+        <div class="game-card" id="card_collect5" onclick="selectGame('collect5')">
+          <div class="game-icon">🎯</div>
+          <div class="game-name">جمع 5</div>
+          <div class="game-desc">إنسان، حيوان، نبات...</div>
+        </div>
+        <div class="game-card" id="card_sadoh" onclick="selectGame('sadoh')">
+          <div class="game-icon">🕵️</div>
+          <div class="game-name">صادوه</div>
+          <div class="game-desc">4–12 لاعب • النصاب</div>
+        </div>
+        <div class="game-card" id="card_thinkdiff" onclick="selectGame('thinkdiff')">
+          <div class="game-icon">💡</div>
+          <div class="game-name">فكر غيرهم</div>
+          <div class="game-desc">3–12 لاعب • 10 جولات</div>
+        </div>
+        <div class="game-card" id="card_fast" onclick="selectGame('fast')">
+          <div class="game-icon">⚡</div>
+          <div class="game-name">عالسريع</div>
+          <div class="game-desc">سباق الحروف المباشر</div>
+        </div>
+      </div>
+
+      <!-- Dynamic Host Settings -->
+      <div id="hostSettingsBox" class="box hidden">
+        <div id="set_collect5" class="hidden">
+          <label>عدد جولات «جمع 5»:</label>
+          <select id="opt_c5_rounds" onchange="pushSettings()">
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option>
+            <option value="5">5</option><option value="7">7</option><option value="10">10</option>
+          </select>
+        </div>
+        <div id="set_sadoh" class="hidden">
+          <label>عدد جولات «صادوه» (5–10):</label>
+          <select id="opt_sadoh_rounds" onchange="pushSettings()">
+            <option value="5" selected>5</option><option value="6">6</option><option value="7">7</option>
+            <option value="8">8</option><option value="9">9</option><option value="10">10</option>
+          </select>
+          <label>مدة النقاش الصوتي والتصويت (بالدقائق):</label>
+          <select id="opt_sadoh_discuss" onchange="pushSettings()">
+            <option value="1">1 دقيقة</option><option value="2" selected>2 دقيقتان</option>
+            <option value="3">3 دقائق</option><option value="4">4 دقائق</option><option value="5">5 دقائق</option>
+          </select>
+          <label>عدد النصابين:</label>
+          <select id="opt_sadoh_imp" onchange="pushSettings()">
+            <option value="auto" selected>عشوائي حسب عدد اللاعبين</option>
+            <option value="1">1 نصاب</option>
+            <option value="2">2 نصابين (لـ 5+ لاعبين)</option>
+            <option value="3">3 نصابين (لـ 8+ لاعبين)</option>
+          </select>
+        </div>
+        <div id="set_thinkdiff" class="hidden">
+          <div style="font-size:0.9rem;">لعبة <strong>فكر غيرهم</strong> ثابتة على <strong>10 جولات</strong> (+50 للفريد / +10 للمكرر).</div>
+        </div>
+        <div id="set_fast" class="hidden">
+          <label>مستوى الصعوبة:</label>
+          <select id="opt_fast_diff" onchange="pushSettings()">
+            <option value="random" selected>عشوائي (مكس)</option>
+            <option value="easy">سهل</option>
+            <option value="medium">متوسط</option>
+            <option value="hard">صعب</option>
+          </select>
+          <label>عدد المحاولات لكل سؤال:</label>
+          <select id="opt_fast_attempts" onchange="pushSettings()">
+            <option value="3" selected>3 محاولات (30 → 10)</option>
+            <option value="4">4 محاولات (40 → 10)</option>
+            <option value="5">5 محاولات (50 → 10)</option>
+          </select>
+          <label>مؤقت السؤال:</label>
+          <select id="opt_fast_seconds" onchange="pushSettings()">
+            <option value="60" selected>60 ثانية</option>
+            <option value="90">90 ثانية</option>
+          </select>
+          <label>عدد الأسئلة (الجولات):</label>
+          <select id="opt_fast_rounds" onchange="pushSettings()">
+            <option value="5" selected>5 أسئلة</option>
+            <option value="8">8 أسئلة</option>
+            <option value="10">10 أسئلة</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="startSelectedBtn" class="btn btn-mustard hidden" onclick="startSelectedGame()">🚀 بدء اللعبة المحددة</button>
+      <div id="waitingHostMsg" class="box hidden" style="text-align:center;">بانتظار الهوست يختار اللعبة ويبدأ...</div>
+      <button class="btn btn-outline" onclick="goHomeWithIntro()">🏠 العودة للرئيسية</button>
+    </div>
+
+    <!-- 1) COLLECT 5 GAME -->
+    <div id="c5GameScreen" class="hidden">
+      <div class="top-bar">
+        <div>الجولة <span id="c5Round">1/3</span></div>
+        <div style="font-size:1.6rem; color:var(--mustard-bright);" id="c5Letter">؟</div>
+        <div class="timer-badge" id="c5Timer">60</div>
+      </div>
+      <div id="c5Fields"></div>
+      <button class="btn btn-green" onclick="c5Done()">✅ انتهيت</button>
+    </div>
+
+    <div id="c5ReviewScreen" class="hidden">
+      <h3 style="color:var(--mustard-bright); margin-top:0;">التصحيح المباشر — جمع 5</h3>
+      <div id="c5ReviewWrap"></div>
+      <button id="c5ApproveBtn" class="btn btn-mustard hidden" onclick="c5SubmitGrades()">اعتماد الدرجات</button>
+    </div>
+
+    <!-- 2) SADOH GAME -->
+    <div id="sadohAnswerScreen" class="hidden">
+      <div class="top-bar">
+        <div>صادوه • جولة <span id="sdRound">1/5</span></div>
+        <div>نصابين: <span id="sdImpCount">1</span></div>
+        <div class="timer-badge" id="sdTimer">15</div>
+      </div>
+      <div class="question-box" id="sdQuestion">...</div>
+      <input type="text" id="sdAnswerInput" placeholder="اكتب إجابتك بسرعة..." />
+      <button id="sdSendBtn" class="btn btn-mustard" onclick="sadohSendAnswer()">إرسال الإجابة</button>
+      <p id="sdWaitMsg" class="hidden" style="color:var(--mustard-bright);">تم إرسال إجابتك! بانتظار البقية...</p>
+    </div>
+
+    <div id="sadohDiscussScreen" class="hidden">
+      <div class="top-bar">
+        <div>النقاش والتصويت</div>
+        <div class="timer-badge" id="sdDiscussTimer">02:00</div>
+      </div>
+      <div class="question-box" id="sdPublicQuestion">سؤال المواطنين...</div>
+      <div id="sdAnswersList" class="box"></div>
+      <div class="box">
+        <label>صوّت على الشخص اللي تشك إنه النصاب:</label>
+        <div id="sdVoteButtons"></div>
+        <div id="sdVoteProgress" style="font-size:0.85rem; margin-top:8px; color:var(--text-muted);"></div>
+      </div>
+      <button id="sdEndDiscussBtn" class="btn btn-burgundy hidden" onclick="sadohEndDiscuss()">إنهاء النقاش وعرض النتيجة</button>
+    </div>
+
+    <div id="sadohResultScreen" class="hidden">
+      <h3 style="color:var(--mustard-bright); margin-top:0;">نتيجة الجولة — صادوه</h3>
+      <div class="box" id="sdRoundSummary"></div>
+      <button id="sdNextBtn" class="btn btn-mustard hidden" onclick="sadohNextRound()">التالي</button>
+    </div>
+
+    <!-- 3) THINK DIFFERENT GAME -->
+    <div id="tdAnswerScreen" class="hidden">
+      <div class="top-bar">
+        <div>فكر غيرهم • <span id="tdRound">1/10</span></div>
+        <div class="timer-badge" id="tdTimer">25</div>
+      </div>
+      <div class="question-box" id="tdQuestion">...</div>
+      <input type="text" id="tdAnswerInput" placeholder="اكتب إجابة مختلفة عن البقية!" />
+      <button id="tdSendBtn" class="btn btn-mustard" onclick="tdSendAnswer()">إرسال</button>
+      <p id="tdWaitMsg" class="hidden" style="color:var(--mustard-bright);">تم الإرسال! بانتظار اللاعبين...</p>
+    </div>
+
+    <div id="tdReviewScreen" class="hidden">
+      <h3 style="color:var(--mustard-bright); margin-top:0;">مراجعة الإجابات — فكر غيرهم</h3>
+      <div id="tdReviewWrap"></div>
+      <button id="tdApproveBtn" class="btn btn-mustard hidden" onclick="tdSubmitGrades()">اعتماد والانتقال للتالي</button>
+    </div>
+
+    <!-- 4) FAST GAME -->
+    <div id="fastPlayScreen" class="hidden">
+      <div class="top-bar">
+        <div>عالسريع • <span id="ftRound">1/5</span></div>
+        <div id="ftAttemptsLeft" style="color:var(--mustard-bright);">محاولات: 3</div>
+        <div class="timer-badge" id="ftTimer">60</div>
+      </div>
+      <div class="question-box" id="ftQuestion">...</div>
+      <div class="chat-log" id="ftChatLog"></div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="ftGuessInput" placeholder="اكتب الإجابة بالحروف الصحيحة..." style="margin:0;" />
+        <button id="ftGuessBtn" class="btn btn-mustard" style="width:auto; padding:0 18px; margin:0;" onclick="fastSendGuess()">إرسال</button>
+      </div>
+    </div>
+
+    <div id="fastResultScreen" class="hidden">
+      <h3 style="color:var(--mustard-bright);">انتهى السؤال!</h3>
+      <div class="question-box" id="ftCorrectAnswer"></div>
+      <button id="ftNextBtn" class="btn btn-mustard hidden" onclick="fastNextRound()">السؤال التالي</button>
+    </div>
+
+    <!-- UNIFIED OLYMPIC PODIUM -->
+    <div id="podiumScreen" class="hidden">
+      <h2 id="podiumTitle" style="color:var(--mustard-bright); margin:0 0 8px;">🏆 منصة التتويج</h2>
+      <div id="podiumWrap"></div>
+      <div id="podiumTableWrap"></div>
+      <button id="podiumBackLobbyBtn" class="btn btn-mustard hidden" onclick="returnToLobby()">🎮 العودة للغرفة واختيار لعبة أخرى</button>
+      <button class="btn btn-outline" onclick="goHomeWithIntro()">🏠 العودة للصفحة الرئيسية</button>
+    </div>
+  </div>
+
+  <script>
+    const SERVER_URL = 'https://collect5.onrender.com';
+    const socket = io(SERVER_URL);
+
+    let roomCode = '';
+    let myId = '';
+    let isHost = false;
+    let currentRoom = null;
+    let timerIv = null;
+    let ftMaxAttempts = 3;
+
+    const ALL_SCREENS = [
+      'homeScreen','lobbyScreen',
+      'c5GameScreen','c5ReviewScreen',
+      'sadohAnswerScreen','sadohDiscussScreen','sadohResultScreen',
+      'tdAnswerScreen','tdReviewScreen',
+      'fastPlayScreen','fastResultScreen',
+      'podiumScreen'
+    ];
+
+    function showSplash(duration = 650) {
+      const sp = document.getElementById('introSplash');
+      sp.classList.remove('hidden');
+      sp.style.opacity = '1';
+      setTimeout(() => {
+        sp.style.opacity = '0';
+        setTimeout(() => sp.classList.add('hidden'), 350);
+      }, duration);
+    }
+
+    function showScreen(id) {
+      ALL_SCREENS.forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    window.addEventListener('load', () => showSplash(900));
+
+    socket.on('connect', () => {
+      document.getElementById('connStatus').textContent = 'متصل أونلاين ●';
+    });
+    socket.on('disconnect', () => {
+      document.getElementById('connStatus').textContent = 'جاري إعادة الاتصال...';
+    });
+    socket.on('error_msg', (msg) => alert(msg));
+
+    function createRoom() {
+      const name = document.getElementById('playerName').value.trim() || 'الهوست';
+      socket.emit('create_room', { name, game: 'collect5' });
+    }
+
+    function joinRoom() {
+      const name = document.getElementById('playerName').value.trim() || 'لاعب';
+      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      if (!code) return alert('اكتب كود الغرفة');
+      socket.emit('join_room', { code, name });
+    }
+
+    socket.on('room_created', ({ code, myId: id, room }) => {
+      roomCode = code; myId = id; isHost = true;
+      showSplash(500);
+      renderLobby(room);
+    });
+    socket.on('joined_ok', ({ code, myId: id, room }) => {
+      roomCode = code; myId = id; isHost = false;
+      showSplash(500);
+      renderLobby(room);
+    });
+    socket.on('room_updated', (room) => {
+      if (room.phase === 'lobby') renderLobby(room);
+      else currentRoom = room;
+    });
+    socket.on('back_to_lobby', (room) => {
+      showSplash(450);
+      renderLobby(room);
+    });
+
+    function renderLobby(room) {
+      currentRoom = room;
+      isHost = (room.hostId === myId);
+      showScreen('lobbyScreen');
+      document.getElementById('lobbyCode').textContent = room.code;
+      document.getElementById('lobbyPlayers').innerHTML = room.players.map(p =>
+        `<div class="player-chip">${p.id === room.hostId ? '👑 ' : ''}${p.name} <span style="color:var(--mustard-bright);">(${p.sessionScore || 0})</span></div>`
+      ).join('');
+
+      ['collect5','sadoh','thinkdiff','fast'].forEach(g => {
+        document.getElementById(`card_${g}`).classList.toggle('selected', room.selectedGame === g);
+        document.getElementById(`set_${g}`).classList.toggle('hidden', room.selectedGame !== g);
+      });
+
+      document.getElementById('hostSettingsBox').classList.toggle('hidden', !isHost);
+      document.getElementById('startSelectedBtn').classList.toggle('hidden', !isHost);
+      document.getElementById('waitingHostMsg').classList.toggle('hidden', isHost);
+    }
+
+    function selectGame(g) {
+      if (!isHost) return;
+      socket.emit('select_game', { code: roomCode, game: g });
+    }
+
+    function pushSettings() {
+      if (!isHost) return;
+      socket.emit('update_settings', {
+        code: roomCode,
+        settings: {
+          collect5Rounds: document.getElementById('opt_c5_rounds').value,
+          sadohRounds: document.getElementById('opt_sadoh_rounds').value,
+          sadohDiscussMinutes: document.getElementById('opt_sadoh_discuss').value,
+          sadohImpostorMode: document.getElementById('opt_sadoh_imp').value,
+          fastDifficulty: document.getElementById('opt_fast_diff').value,
+          fastAttempts: document.getElementById('opt_fast_attempts').value,
+          fastSeconds: document.getElementById('opt_fast_seconds').value,
+          fastRounds: document.getElementById('opt_fast_rounds').value
+        }
+      });
+    }
+
+    function startSelectedGame() {
+      showSplash(450);
+      socket.emit('start_selected_game', { code: roomCode });
+    }
+
+    function returnToLobby() {
+      socket.emit('return_to_lobby', { code: roomCode });
+    }
+
+    function goHomeWithIntro() {
+      clearInterval(timerIv);
+      showSplash(550);
+      roomCode = '';
+      isHost = false;
+      showScreen('homeScreen');
+    }
+
+    // ============ 1) COLLECT 5 ============
+    const C5_CATS = [
+      { key: 'human', label: 'إنسان' },
+      { key: 'animal', label: 'حيوان' },
+      { key: 'plant', label: 'نبات' },
+      { key: 'object', label: 'جماد' },
+      { key: 'country', label: 'بلاد' }
+    ];
+
+    socket.on('c5_round_started', ({ round, totalRounds, letter }) => {
+      document.getElementById('freezeOverlay').classList.add('hidden');
+      showScreen('c5GameScreen');
+      document.getElementById('c5Round').textContent = `${round}/${totalRounds}`;
+      document.getElementById('c5Letter').textContent = letter;
+      document.getElementById('c5Fields').innerHTML = C5_CATS.map(c => `
+        <div class="box" style="padding:10px; margin-bottom:8px;">
+          <label>${c.label}</label>
+          <input type="text" id="c5_in_${c.key}" placeholder="اكتب بحرف (${letter}) — يُحفظ تلقائياً" style="margin:0;"
+            oninput="c5AutoSave('${c.key}', this.value)" />
+        </div>
+      `).join('');
+
+      let t = 60;
+      document.getElementById('c5Timer').textContent = t;
+      clearInterval(timerIv);
+      timerIv = setInterval(() => {
+        t--;
+        document.getElementById('c5Timer').textContent = t;
+        if (t <= 0) {
+          clearInterval(timerIv);
+          if (isHost) socket.emit('c5_time_up', { code: roomCode });
+        }
+      }, 1000);
+    });
+
+    function c5AutoSave(category, value) {
+      socket.emit('c5_update_answer', { code: roomCode, category, value });
+    }
+    function c5Done() {
+      socket.emit('c5_player_done', { code: roomCode });
+    }
+    socket.on('c5_round_frozen', ({ finisherName }) => {
+      clearInterval(timerIv);
+      document.getElementById('freezeMsg').textContent = `أنهى (${finisherName}) الجولة!`;
+      document.getElementById('freezeCount').textContent = '3';
+      document.getElementById('freezeOverlay').classList.remove('hidden');
+    });
+    socket.on('c5_freeze_tick', ({ count }) => {
+      document.getElementById('freezeCount').textContent = count;
+    });
+    socket.on('c5_open_review', ({ players, answers, grades }) => {
+      document.getElementById('freezeOverlay').classList.add('hidden');
+      showScreen('c5ReviewScreen');
+      document.getElementById('c5ApproveBtn').classList.toggle('hidden', !isHost);
+      let html = '';
+      C5_CATS.forEach(c => {
+        html += `<div class="review-cat"><h3>${c.label}</h3>`;
+        players.forEach(p => {
+          const val = answers[p.id]?.[c.key] || '—';
+          const pt = grades[p.id]?.[c.key] ?? 0;
+          html += `
+            <div class="review-row">
+              <div><strong>${p.name}:</strong> <span style="color:var(--mustard-bright);">${val}</span></div>
+              <div class="score-btns" id="c5_grp_${c.key}_${p.id}">
+                ${[10,5,1,0].map(v => `
+                  <button class="s-btn ${pt === v ? 'active' : ''}" ${isHost ? '' : 'disabled'}
+                    onclick="c5SetGrade('${p.id}','${c.key}',${v})">${v}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      });
+      document.getElementById('c5ReviewWrap').innerHTML = html;
+    });
+    function c5SetGrade(playerId, category, value) {
+      socket.emit('c5_host_grade', { code: roomCode, playerId, category, value });
+    }
+    socket.on('c5_grade_updated', ({ playerId, category, value }) => {
+      const g = document.getElementById(`c5_grp_${category}_${playerId}`);
+      if (!g) return;
+      g.querySelectorAll('.s-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.textContent, 10) === value);
+      });
+    });
+    function c5SubmitGrades() {
+      socket.emit('c5_submit_grades', { code: roomCode });
+    }
+
+    // ============ 2) SADOH ============
+    socket.on('sadoh_round_started', ({ round, totalRounds, question, impostorCount, timerSeconds }) => {
+      showScreen('sadohAnswerScreen');
+      document.getElementById('sdRound').textContent = `${round}/${totalRounds}`;
+      document.getElementById('sdImpCount').textContent = impostorCount;
+      document.getElementById('sdTimer').textContent = timerSeconds;
+      document.getElementById('sdQuestion').textContent = question;
+      document.getElementById('sdAnswerInput').value = '';
+      document.getElementById('sdAnswerInput').disabled = false;
+      document.getElementById('sdSendBtn').classList.remove('hidden');
+      document.getElementById('sdWaitMsg').classList.add('hidden');
+    });
+    socket.on('sadoh_tick', ({ timeLeft }) => {
+      document.getElementById('sdTimer').textContent = timeLeft;
+    });
+    function sadohSendAnswer() {
+      const ans = document.getElementById('sdAnswerInput').value.trim() || '—';
+      document.getElementById('sdAnswerInput').disabled = true;
+      document.getElementById('sdSendBtn').classList.add('hidden');
+      document.getElementById('sdWaitMsg').classList.remove('hidden');
+      socket.emit('sadoh_submit_answer', { code: roomCode, answer: ans });
+    }
+    socket.on('sadoh_open_discuss', ({ citizenQuestion, answers, players, discussSeconds }) => {
+      showScreen('sadohDiscussScreen');
+      document.getElementById('sdPublicQuestion').textContent = `سؤال المواطنين: ${citizenQuestion}`;
+      document.getElementById('sdAnswersList').innerHTML = answers.map(a =>
+        `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><strong>${a.name}:</strong> <span style="color:var(--mustard-bright);">${a.answer}</span></div>`
+      ).join('');
+      document.getElementById('sdVoteButtons').innerHTML = players
+        .filter(p => p.id !== myId)
+        .map(p => `<button class="btn btn-navy" onclick="sadohVote('${p.id}')">تصويت ضد: ${p.name}</button>`)
+        .join('');
+      document.getElementById('sdEndDiscussBtn').classList.toggle('hidden', !isHost);
+      updateDiscussTimer(discussSeconds);
+    });
+    function updateDiscussTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      document.getElementById('sdDiscussTimer').textContent = `${m}:${s}`;
+    }
+    socket.on('sadoh_discuss_tick', ({ timeLeft }) => updateDiscussTimer(timeLeft));
+    function sadohVote(targetId) {
+      socket.emit('sadoh_vote', { code: roomCode, targetId });
+      document.getElementById('sdVoteButtons').innerHTML = '<div style="color:#86efac; font-weight:800;">تم تسجيل تصويتك ✅</div>';
+    }
+    socket.on('sadoh_vote_progress', ({ votedCount, totalPlayers }) => {
+      document.getElementById('sdVoteProgress').textContent = `صوّت ${votedCount} من ${totalPlayers}`;
+    });
+    function sadohEndDiscuss() {
+      socket.emit('sadoh_end_discuss', { code: roomCode });
+    }
+    socket.on('sadoh_round_result', ({ impostorNames, impostorQuestion, roundPoints, players }) => {
+      showScreen('sadohResultScreen');
+      document.getElementById('sdRoundSummary').innerHTML = `
+        <div style="margin-bottom:8px;"><strong>النصاب/النصابون:</strong> <span style="color:#fca5a5;">${impostorNames.join(' ، ')}</span></div>
+        <div style="margin-bottom:10px;"><strong>سؤال النصاب كان:</strong> <span style="color:var(--mustard-bright);">${impostorQuestion}</span></div>
+        ${players.map(p => `<div style="padding:4px 0;">• ${p.name}: +${roundPoints[p.id] || 0} (المجموع: ${p.score})</div>`).join('')}
+      `;
+      document.getElementById('sdNextBtn').classList.toggle('hidden', !isHost);
+    });
+    function sadohNextRound() {
+      socket.emit('sadoh_next_round', { code: roomCode });
+    }
+
+    // ============ 3) THINK DIFFERENT ============
+    socket.on('td_round_started', ({ round, totalRounds, question, timerSeconds }) => {
+      showScreen('tdAnswerScreen');
+      document.getElementById('tdRound').textContent = `${round}/${totalRounds}`;
+      document.getElementById('tdTimer').textContent = timerSeconds;
+      document.getElementById('tdQuestion').textContent = question;
+      document.getElementById('tdAnswerInput').value = '';
+      document.getElementById('tdAnswerInput').disabled = false;
+      document.getElementById('tdSendBtn').classList.remove('hidden');
+      document.getElementById('tdWaitMsg').classList.add('hidden');
+    });
+    socket.on('td_tick', ({ timeLeft }) => {
+      document.getElementById('tdTimer').textContent = timeLeft;
+    });
+    function tdSendAnswer() {
+      const ans = document.getElementById('tdAnswerInput').value.trim();
+      document.getElementById('tdAnswerInput').disabled = true;
+      document.getElementById('tdSendBtn').classList.add('hidden');
+      document.getElementById('tdWaitMsg').classList.remove('hidden');
+      socket.emit('td_submit_answer', { code: roomCode, answer: ans });
+    }
+    socket.on('td_open_review', ({ question, players, answers, grades }) => {
+      showScreen('tdReviewScreen');
+      document.getElementById('tdApproveBtn').classList.toggle('hidden', !isHost);
+      document.getElementById('tdReviewWrap').innerHTML = `
+        <div class="question-box" style="font-size:1rem;">${question}</div>
+        ${players.map(p => {
+          const val = answers[p.id] || '—';
+          const pt = grades[p.id] ?? 0;
+          return `
+            <div class="review-row" style="background:rgba(7,13,25,0.55); padding:8px; border-radius:10px; margin-bottom:6px;">
+              <div><strong>${p.name}:</strong> <span style="color:var(--mustard-bright);">${val}</span></div>
+              <div class="score-btns" id="td_grp_${p.id}">
+                ${[50,10,0].map(v => `
+                  <button class="s-btn ${pt === v ? 'active' : ''}" ${isHost ? '' : 'disabled'}
+                    onclick="tdSetGrade('${p.id}',${v})">${v}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    });
+    function tdSetGrade(playerId, value) {
+      socket.emit('td_host_grade', { code: roomCode, playerId, value });
+    }
+    socket.on('td_grade_updated', ({ playerId, value }) => {
+      const g = document.getElementById(`td_grp_${playerId}`);
+      if (!g) return;
+      g.querySelectorAll('.s-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.textContent, 10) === value);
+      });
+    });
+    function tdSubmitGrades() {
+      socket.emit('td_submit_grades', { code: roomCode });
+    }
+
+    // ============ 4) FAST ============
+    socket.on('fast_round_started', ({ round, totalRounds, question, maxAttempts, timerSeconds }) => {
+      showScreen('fastPlayScreen');
+      ftMaxAttempts = maxAttempts;
+      document.getElementById('ftRound').textContent = `${round}/${totalRounds}`;
+      document.getElementById('ftQuestion').textContent = question;
+      document.getElementById('ftTimer').textContent = timerSeconds;
+      document.getElementById('ftAttemptsLeft').textContent = `محاولات: ${maxAttempts}`;
+      document.getElementById('ftChatLog').innerHTML = '';
+      document.getElementById('ftGuessInput').value = '';
+      document.getElementById('ftGuessInput').disabled = false;
+      document.getElementById('ftGuessBtn').disabled = false;
+    });
+    socket.on('fast_tick', ({ timeLeft }) => {
+      document.getElementById('ftTimer').textContent = timeLeft;
+    });
+    function fastSendGuess() {
+      const inp = document.getElementById('ftGuessInput');
+      const g = inp.value.trim();
+      if (!g) return;
+      inp.value = '';
+      socket.emit('fast_guess', { code: roomCode, guess: g });
+    }
+    socket.on('fast_chat_entry', ({ entry, playerId, attemptsUsed, solved }) => {
+      const log = document.getElementById('ftChatLog');
+      log.innerHTML += `<div class="chat-item ${entry.isCorrect ? 'correct' : ''}">
+        <strong>${entry.name}:</strong> ${entry.guess}
+        ${entry.isCorrect ? `<span style="color:#86efac;">(+${entry.awarded})</span>` : `<span style="opacity:0.6;">(محاولة ${entry.attemptNum})</span>`}
+      </div>`;
+      log.scrollTop = log.scrollHeight;
+      if (playerId === myId) {
+        const left = Math.max(0, ftMaxAttempts - attemptsUsed);
+        document.getElementById('ftAttemptsLeft').textContent = solved ? 'أحسنت! ✅' : `محاولات: ${left}`;
+        if (solved || left <= 0) {
+          document.getElementById('ftGuessInput').disabled = true;
+          document.getElementById('ftGuessBtn').disabled = true;
+        }
+      }
+    });
+    socket.on('fast_round_result', ({ answer }) => {
+      showScreen('fastResultScreen');
+      document.getElementById('ftCorrectAnswer').textContent = `الإجابة الصحيحة: ${answer}`;
+      document.getElementById('ftNextBtn').classList.toggle('hidden', !isHost);
+    });
+    function fastNextRound() {
+      socket.emit('fast_next_round', { code: roomCode });
+    }
+
+    // ============ UNIFIED OLYMPIC PODIUM ============
+    socket.on('game_finished_podium', ({ gameName, players }) => {
+      showScreen('podiumScreen');
+      document.getElementById('podiumTitle').textContent = `🏆 نتائج لعبة «${gameName}»`;
+      const first = players[0], second = players[1], third = players[2];
+      document.getElementById('podiumWrap').innerHTML = `
+        <div class="podium-wrap">
+          ${second ? `
+            <div class="podium-slot">
+              <div class="podium-name">${second.name}</div>
+              <div class="podium-score">${second.score} نقطة</div>
+              <div class="podium-bar bar-2">2</div>
+            </div>
+          ` : ''}
+          ${first ? `
+            <div class="podium-slot">
+              <div class="podium-crown">👑</div>
+              <div class="podium-name">${first.name}</div>
+              <div class="podium-score">${first.score} نقطة</div>
+              <div class="podium-bar bar-1">1</div>
+            </div>
+          ` : ''}
+          ${third ? `
+            <div class="podium-slot">
+              <div class="podium-name">${third.name}</div>
+              <div class="podium-score">${third.score} نقطة</div>
+              <div class="podium-bar bar-3">3</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      const rest = players.slice(3);
+      document.getElementById('podiumTableWrap').innerHTML = rest.length ? `
+        <table>
+          <thead><tr><th>الترتيب</th><th>اللاعب</th><th>نقاط اللعبة</th><th>نقاط الجلسة</th></tr></thead>
+          <tbody>
+            ${rest.map((p, i) => `
+              <tr>
+                <td>${i + 4}</td>
+                <td>${p.name}</td>
+                <td>${p.score}</td>
+                <td><strong>${p.sessionScore}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : '';
+
+      document.getElementById('podiumBackLobbyBtn').classList.toggle('hidden', !isHost);
+    });
+  </script>
+</body>
+</html>
