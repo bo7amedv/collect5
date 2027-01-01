@@ -10,7 +10,9 @@ const {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] }
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  // يرجّع اللاعب بنفس هويته إذا انقطع مؤقتاً
+  connectionStateRecovery: { maxDisconnectionDuration: 2 * 60 * 1000 }
 });
 
 app.get('/', (req, res) => {
@@ -28,6 +30,8 @@ const ALL_LETTERS = [
 const COLLECT5_CATS = ['human', 'animal', 'plant', 'object', 'country'];
 
 const rooms = new Map();
+const removalTimers = new Map();
+const REJOIN_MS = 2 * 60 * 1000 + 5000;
 
 function makeCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -107,6 +111,10 @@ function finishGameToPodium(room, gameName) {
 }
 
 io.on('connection', (socket) => {
+  // رجع قبل انتهاء المهلة: لا تحذفه
+  clearTimeout(removalTimers.get(socket.id));
+  removalTimers.delete(socket.id);
+
   socket.on('create_room', ({ name, game = 'collect5' }) => {
     let code = makeCode();
     while (rooms.has(code)) code = makeCode();
@@ -791,21 +799,24 @@ io.on('connection', (socket) => {
   // DISCONNECT
   // =========================================================
   socket.on('disconnect', () => {
-    rooms.forEach((room, code) => {
-      const idx = room.players.findIndex(p => p.id === socket.id);
-      if (idx !== -1) {
-        room.players.splice(idx, 1);
-        if (room.players.length === 0) {
-          clearRoomTimers(room);
-          rooms.delete(code);
-        } else {
-          if (room.hostId === socket.id) {
-            room.hostId = room.players[0].id;
+    removalTimers.set(socket.id, setTimeout(() => {
+      removalTimers.delete(socket.id);
+      rooms.forEach((room, code) => {
+        const idx = room.players.findIndex(p => p.id === socket.id);
+        if (idx !== -1) {
+          room.players.splice(idx, 1);
+          if (room.players.length === 0) {
+            clearRoomTimers(room);
+            rooms.delete(code);
+          } else {
+            if (room.hostId === socket.id) {
+              room.hostId = room.players[0].id;
+            }
+            emitLobby(room);
           }
-          emitLobby(room);
         }
-      }
-    });
+      });
+    }, REJOIN_MS));
   });
 });
 
